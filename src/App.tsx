@@ -5,6 +5,7 @@ import { pickPrompt } from "./game/wordlists";
 import { scoreDrawings, OFFICIAL_METHOD, type ScoreBreakdown } from "./game/scoring";
 import {
   addScore,
+  buildEntryFromRound,
   getTodayLeaderboard,
   type LeaderboardEntry,
 } from "./game/leaderboard";
@@ -88,9 +89,15 @@ export default function App() {
   function saveScore() {
     const r = result();
     if (!r || saved()) return;
-    const n = name().trim() || "anon";
-    const next = addScore({ name: n, score: r.score, prompt: prompt() });
-    setBoard(next);
+    if (!leftApi || !rightApi) return;
+    const entry = buildEntryFromRound(
+      name(),
+      prompt(),
+      r,
+      leftApi.getImageData(),
+      rightApi.getImageData()
+    );
+    setBoard(addScore(entry));
     setSaved(true);
   }
 
@@ -237,18 +244,26 @@ export default function App() {
       </Show>
 
       <section class="panel leaderboard">
-        <h2>today</h2>
+        <h2>today (this browser)</h2>
         <Show
           when={board().length > 0}
           fallback={<p class="empty">no scores yet</p>}
         >
-          <ol>
+          <ol class="lb-list">
             <For each={board()}>
               {(entry) => (
-                <li>
-                  <span class="lb-name">{entry.name}</span>
-                  <span class="lb-prompt">{entry.prompt}</span>
-                  <span class="lb-score">{entry.score}</span>
+                <li class="lb-card">
+                  <div class="lb-meta">
+                    <span class="lb-name">{entry.name}</span>
+                    <span class="lb-score">{entry.score}</span>
+                  </div>
+                  <div class="lb-prompt-line">
+                    prompt: <span>{entry.prompt}</span>
+                  </div>
+                  <div class="lb-ascii">
+                    <pre title="drawing A">{entry.drawings.a}</pre>
+                    <pre title="drawing B">{entry.drawings.b}</pre>
+                  </div>
                 </li>
               )}
             </For>

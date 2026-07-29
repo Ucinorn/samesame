@@ -1,11 +1,15 @@
-const KEY = "samesame-daily";
+import type { ScoreBreakdown } from "./scoring";
+import { imageDataToAscii } from "./ascii";
 
 export type LeaderboardEntry = {
   name: string;
   score: number;
   prompt: string;
+  drawings: { a: string; b: string };
   at: string;
 };
+
+const KEY = "samesame-daily-local";
 
 function todayKey(): string {
   return new Date().toISOString().slice(0, 10);
@@ -19,18 +23,48 @@ function loadAll(): Record<string, LeaderboardEntry[]> {
   }
 }
 
+/** All runs saved in this browser for today (newest first within same score). */
 export function getTodayLeaderboard(): LeaderboardEntry[] {
-  const all = loadAll();
-  return (all[todayKey()] ?? []).slice(0, 10);
+  const day = todayKey();
+  const list = loadAll()[day] ?? [];
+  return [...list].sort(
+    (a, b) => b.score - a.score || b.at.localeCompare(a.at)
+  );
 }
 
-export function addScore(entry: Omit<LeaderboardEntry, "at">): LeaderboardEntry[] {
+export function addScore(entry: {
+  name: string;
+  score: number;
+  prompt: string;
+  drawings: { a: string; b: string };
+}): LeaderboardEntry[] {
   const all = loadAll();
   const day = todayKey();
   const list = all[day] ?? [];
-  list.push({ ...entry, at: new Date().toISOString() });
-  list.sort((a, b) => b.score - a.score);
-  all[day] = list.slice(0, 10);
+  list.push({
+    ...entry,
+    name: entry.name.trim().slice(0, 12) || "anon",
+    at: new Date().toISOString(),
+  });
+  all[day] = list;
   localStorage.setItem(KEY, JSON.stringify(all));
-  return all[day];
+  return getTodayLeaderboard();
+}
+
+export function buildEntryFromRound(
+  name: string,
+  prompt: string,
+  breakdown: ScoreBreakdown,
+  left: ImageData,
+  right: ImageData
+): Omit<LeaderboardEntry, "at"> {
+  return {
+    name: name.trim().slice(0, 12) || "anon",
+    score: breakdown.score,
+    prompt,
+    drawings: {
+      a: imageDataToAscii(left),
+      b: imageDataToAscii(right),
+    },
+  };
 }
