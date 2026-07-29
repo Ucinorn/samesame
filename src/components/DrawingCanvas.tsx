@@ -16,7 +16,13 @@ export type DrawingCanvasApi = {
   getImageData: () => ImageData;
   canvas: () => HTMLCanvasElement | undefined;
   /** Stamp outline at canvas coords; size is diameter / side length in canvas px */
-  stamp: (shape: StampShape, x: number, y: number, size: number) => void;
+  stamp: (
+    shape: StampShape,
+    x: number,
+    y: number,
+    size: number,
+    rotationDeg?: number
+  ) => void;
   /** Convert page coords → canvas coords if pointer is over this canvas */
   hitTest: (
     clientX: number,
@@ -239,12 +245,18 @@ export function DrawingCanvas(props: Props) {
     };
   }
 
-  function stamp(shape: StampShape, x: number, y: number, size: number) {
+  function stamp(
+    shape: StampShape,
+    x: number,
+    y: number,
+    size: number,
+    rotationDeg = 0
+  ) {
     ctx.strokeStyle = "#1a1a1a";
     ctx.lineWidth = STAMP_PEN;
     ctx.lineCap = "round";
     ctx.lineJoin = "round";
-    traceStamp(ctx, shape, x, y, size);
+    traceStamp(ctx, shape, x, y, size, rotationDeg);
     ctx.stroke();
   }
 

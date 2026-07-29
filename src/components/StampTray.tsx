@@ -9,10 +9,12 @@ type Props = {
 
 const SHAPES: StampShape[] = ["square", "circle", "triangle"];
 
-const SIZE_MIN = 40;
-const SIZE_MAX = 130;
+const SIZE_MIN = 52;
+const SIZE_MAX = 150;
 /** Screen px of growth per second while held */
 const GROW_PER_SEC = 36;
+/** Degrees per second while held */
+const ROTATE_DEG_PER_SEC = 28;
 
 type DragState = {
   shape: StampShape;
@@ -20,6 +22,7 @@ type DragState = {
   y: number;
   /** Size in CSS/screen pixels — must convert by canvas scale on drop */
   size: number;
+  rotation: number;
   startedAt: number;
   pointerId: number;
   stroke: number;
@@ -58,6 +61,7 @@ export function StampTray(props: Props) {
     }
     const held = (performance.now() - live.startedAt) / 1000;
     live.size = Math.min(SIZE_MAX, SIZE_MIN + held * GROW_PER_SEC);
+    live.rotation = held * ROTATE_DEG_PER_SEC;
     live.stroke = estimateStroke();
     publish();
     growRaf = requestAnimationFrame(tickGrow);
@@ -72,6 +76,7 @@ export function StampTray(props: Props) {
       x: e.clientX,
       y: e.clientY,
       size: SIZE_MIN,
+      rotation: 0,
       startedAt: performance.now(),
       pointerId: e.pointerId,
       stroke: estimateStroke(),
@@ -95,14 +100,14 @@ export function StampTray(props: Props) {
 
     const held = (performance.now() - live.startedAt) / 1000;
     const screenSize = Math.min(SIZE_MAX, SIZE_MIN + held * GROW_PER_SEC);
+    const rotation = held * ROTATE_DEG_PER_SEC;
     const shape = live.shape;
 
     for (const api of props.targets()) {
       if (!api) continue;
       const hit = api.hitTest(e.clientX, e.clientY);
       if (hit) {
-        // Convert CSS size → canvas px so on-screen stamp matches the ghost
-        api.stamp(shape, hit.x, hit.y, screenSize * hit.scale);
+        api.stamp(shape, hit.x, hit.y, screenSize * hit.scale, rotation);
         break;
       }
     }
@@ -115,7 +120,9 @@ export function StampTray(props: Props) {
 
   return (
     <div class="stamp-tray" classList={{ disabled: !!props.disabled }}>
-      <div class="stamp-label">stamps — hold longer to grow, drop on a canvas</div>
+      <div class="stamp-label">
+        stamps — hold to grow &amp; rotate, drop on a canvas
+      </div>
       <div class="stamp-row">
         <For each={SHAPES}>
           {(shape) => (
@@ -130,7 +137,7 @@ export function StampTray(props: Props) {
               onPointerUp={onStampUp}
               onPointerCancel={onStampUp}
             >
-              <StampGlyph shape={shape} size={36} stroke={2.8} />
+              <StampGlyph shape={shape} size={44} stroke={3} />
             </button>
           )}
         </For>
@@ -145,6 +152,7 @@ export function StampTray(props: Props) {
               top: `${d().y}px`,
               width: `${d().size}px`,
               height: `${d().size}px`,
+              transform: `translate(-50%, -50%) rotate(${d().rotation}deg)`,
             }}
           >
             <StampGlyph
@@ -160,13 +168,18 @@ export function StampTray(props: Props) {
 }
 
 /** Same geometry as canvas `traceStamp`, sized in CSS pixels. */
-function StampGlyph(props: { shape: StampShape; size: number; stroke: number }) {
+function StampGlyph(props: {
+  shape: StampShape;
+  size: number;
+  stroke: number;
+}) {
   const s = () => Math.max(8, props.size);
   return (
     <svg
       width={s()}
       height={s()}
       viewBox={`0 0 ${s()} ${s()}`}
+      overflow="visible"
       aria-hidden="true"
     >
       <path

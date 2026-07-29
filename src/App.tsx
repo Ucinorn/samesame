@@ -1,7 +1,6 @@
-import { createSignal, Show, For, onCleanup } from "solid-js";
+import { createSignal, Show, For, onCleanup, lazy, Suspense } from "solid-js";
 import { DrawingCanvas, type DrawingCanvasApi } from "./components/DrawingCanvas";
 import { StampTray } from "./components/StampTray";
-import { DebugMenu } from "./components/DebugMenu";
 import { UpdateBanner } from "./components/UpdateBanner";
 import { pickPrompt } from "./game/wordlists";
 import { APP_VERSION } from "./version";
@@ -13,6 +12,13 @@ import {
   type LeaderboardEntry,
 } from "./game/leaderboard";
 import "./App.css";
+
+/** Only loaded under `vite` / `import.meta.env.DEV` — excluded from prod bundle */
+const DebugMenu = import.meta.env.DEV
+  ? lazy(() =>
+      import("./components/DebugMenu").then((m) => ({ default: m.DebugMenu }))
+    )
+  : null;
 
 type Phase = "ready" | "drawing" | "done";
 
@@ -213,9 +219,13 @@ export default function App() {
         )}
       </Show>
 
-      <Show when={canvasesLive()}>
-        <DebugMenu getImages={getImages} />
-      </Show>
+      {import.meta.env.DEV && DebugMenu ? (
+        <Show when={canvasesLive()}>
+          <Suspense>
+            <DebugMenu getImages={getImages} />
+          </Suspense>
+        </Show>
+      ) : null}
 
       <section class="panel leaderboard">
         <h2>today (this browser)</h2>
@@ -247,6 +257,7 @@ export default function App() {
 
       <footer class="app-footer">
         <span>v{APP_VERSION}</span>
+        <span> made from the brain of Ruby Muller</span>
       </footer>
     </div>
   );

@@ -55,16 +55,6 @@ body {
   font-size: 0.85rem;
 }
 
-.update-banner.ready {
-  justify-content: center;
-  color: var(--muted);
-}
-
-.update-banner small {
-  color: var(--muted);
-  margin-left: 0.25rem;
-}
-
 .update-banner .btn {
   font-size: 0.8rem;
   padding: 0.3rem 0.7rem;
@@ -215,9 +205,9 @@ body {
 }
 
 .stamp {
-  width: 3.75rem;
-  height: 3.75rem;
-  padding: 0.45rem;
+  width: 4.5rem;
+  height: 4.5rem;
+  padding: 0.5rem;
   border: 2px solid var(--ink);
   background: var(--canvas);
   color: var(--ink);
@@ -235,22 +225,24 @@ body {
   height: 100%;
   display: block;
   pointer-events: none;
+  overflow: visible;
 }
 
 .stamp-ghost {
   position: fixed;
   z-index: 40;
   pointer-events: none;
-  transform: translate(-50%, -50%);
   color: var(--ink);
   opacity: 0.75;
   filter: drop-shadow(1px 1px 0 #1a1a1a33);
+  overflow: visible;
 }
 
 .stamp-ghost svg {
   width: 100%;
   height: 100%;
   display: block;
+  overflow: visible;
 }
 
 .actions {
