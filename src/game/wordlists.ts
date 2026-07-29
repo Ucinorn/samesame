@@ -64,6 +64,7 @@ export const nouns = [
   "tree",
   "hat",
   "moon",
+  "unicorn"
 ];
 
 export function pickPrompt(): string {

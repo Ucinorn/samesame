@@ -22,3 +22,18 @@ Styling is in a handdrawn style using rough textures and a monospace font. Styli
 # Deployment
 
 Static site — build with `npm run build`, host the `dist` folder (e.g. Cloudflare Pages, GitHub Pages, or any static host).
+
+The app is a **PWA**: installable offline cache, version footer (`package.json` → build), and an **update available** banner when a new deploy is waiting (tap reload).
+
+## Cloudflare Pages
+
+In **Settings → Builds & deployments**:
+
+| Setting | Value |
+|--------|--------|
+| Root directory | *(leave empty / `/`)* — **not** `dist` |
+| Build command | `npm run build` |
+| Build output directory | `dist` |
+
+`dist` is created by the build; it is not in the git repo. Setting **Root directory** to `dist` makes Cloudflare fail with “root directory not found”.
+

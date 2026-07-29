@@ -2,7 +2,9 @@ import { createSignal, Show, For, onCleanup } from "solid-js";
 import { DrawingCanvas, type DrawingCanvasApi } from "./components/DrawingCanvas";
 import { StampTray } from "./components/StampTray";
 import { DebugMenu } from "./components/DebugMenu";
+import { UpdateBanner } from "./components/UpdateBanner";
 import { pickPrompt } from "./game/wordlists";
+import { APP_VERSION } from "./version";
 import { scoreDrawings, OFFICIAL_METHOD, type ScoreBreakdown } from "./game/scoring";
 import {
   addScore,
@@ -101,6 +103,7 @@ export default function App() {
 
   return (
     <div class="app">
+      <UpdateBanner />
       <header class="header">
         <h1 class="brand">SAMESAME</h1>
         <p class="tagline">draw it twice. make them match.</p>
@@ -241,6 +244,10 @@ export default function App() {
           </ol>
         </Show>
       </section>
+
+      <footer class="app-footer">
+        <span>v{APP_VERSION}</span>
+      </footer>
     </div>
   );
 }
