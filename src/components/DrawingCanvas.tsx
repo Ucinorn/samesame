@@ -1,4 +1,7 @@
 import { onCleanup, onMount } from "solid-js";
+import { STAMP_PEN, traceStamp, type StampShape } from "../game/stamps";
+
+export type { StampShape };
 
 type Props = {
   label: string;
@@ -12,6 +15,13 @@ export type DrawingCanvasApi = {
   clear: () => void;
   getImageData: () => ImageData;
   canvas: () => HTMLCanvasElement | undefined;
+  /** Stamp outline at canvas coords; size is diameter / side length in canvas px */
+  stamp: (shape: StampShape, x: number, y: number, size: number) => void;
+  /** Convert page coords → canvas coords if pointer is over this canvas */
+  hitTest: (
+    clientX: number,
+    clientY: number
+  ) => { x: number; y: number; scale: number } | null;
 };
 
 const GRID = 8;
@@ -209,6 +219,35 @@ export function DrawingCanvas(props: Props) {
     return ctx.getImageData(0, 0, canvas.width, canvas.height);
   }
 
+  function hitTest(clientX: number, clientY: number) {
+    const rect = canvas.getBoundingClientRect();
+    if (
+      clientX < rect.left ||
+      clientX > rect.right ||
+      clientY < rect.top ||
+      clientY > rect.bottom
+    ) {
+      return null;
+    }
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    return {
+      x: (clientX - rect.left) * scaleX,
+      y: (clientY - rect.top) * scaleY,
+      /** canvas-px per CSS-px (x axis; canvases are square) */
+      scale: scaleX,
+    };
+  }
+
+  function stamp(shape: StampShape, x: number, y: number, size: number) {
+    ctx.strokeStyle = "#1a1a1a";
+    ctx.lineWidth = STAMP_PEN;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    traceStamp(ctx, shape, x, y, size);
+    ctx.stroke();
+  }
+
   onMount(() => {
     canvas.width = w();
     canvas.height = h();
@@ -219,6 +258,8 @@ export function DrawingCanvas(props: Props) {
       clear,
       getImageData,
       canvas: () => canvas,
+      stamp,
+      hitTest,
     });
   });
 

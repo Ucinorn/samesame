@@ -7,7 +7,7 @@ A simple HTML and JS game about drawing identical pictures. The game works like 
 * There are two rectangular drawing areas side by side
 * The player has 1 minute to draw identical pictures
 * The player is scored based on the complexity of the drawing, multiplied by how close they are together
-* Complexity is measured in the number of voids and intersections in the drawing: solid areas are easy to replicate so are not complex
+* Complexity uses the weaker of the two drawings: voids + skeleton junctions + skeleton length + thinness (perimeter/√area) — solid blobs score low
 * Similarity is the average of Chamfer matching and blurred IoU (after crop/center/scale)
 * Finishing early adds a bonus multiplier (up to ×1.75)
 

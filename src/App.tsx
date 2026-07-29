@@ -1,5 +1,6 @@
 import { createSignal, Show, For, onCleanup } from "solid-js";
 import { DrawingCanvas, type DrawingCanvasApi } from "./components/DrawingCanvas";
+import { StampTray } from "./components/StampTray";
 import { DebugMenu } from "./components/DebugMenu";
 import { pickPrompt } from "./game/wordlists";
 import { scoreDrawings, OFFICIAL_METHOD, type ScoreBreakdown } from "./game/scoring";
@@ -11,7 +12,7 @@ import {
 } from "./game/leaderboard";
 import "./App.css";
 
-type Phase = "ready" | "drawing" | "done" | "sandbox";
+type Phase = "ready" | "drawing" | "done";
 
 const ROUND_SECONDS = 60;
 
@@ -78,14 +79,6 @@ export default function App() {
     }, 1000);
   }
 
-  function enterSandbox() {
-    clearTimer();
-    setResult(null);
-    setSaved(false);
-    setPrompt("sandbox");
-    setPhase("sandbox");
-  }
-
   function saveScore() {
     const r = result();
     if (!r || saved()) return;
@@ -103,10 +96,8 @@ export default function App() {
 
   onCleanup(clearTimer);
 
-  const canvasesLive = () =>
-    phase() === "drawing" || phase() === "done" || phase() === "sandbox";
-
-  const canDraw = () => phase() === "drawing" || phase() === "sandbox";
+  const canvasesLive = () => phase() === "drawing" || phase() === "done";
+  const canDraw = () => phase() === "drawing";
 
   return (
     <div class="app">
@@ -119,15 +110,14 @@ export default function App() {
         <section class="panel intro">
           <p>
             You get one minute. Draw the same thing in both boxes. Score is
-            complexity × similarity × early-finish bonus — voids and crossings
-            count; solid blobs don&apos;t. Finish early for up to +75%.
+            complexity × similarity × early-finish bonus — thin linework,
+            voids, and skeleton branches count; solid blobs don&apos;t. The
+            weaker of the two drawings sets complexity. Finish early for up to
+            +75%.
           </p>
           <div class="intro-actions">
             <button type="button" class="btn" onClick={start}>
               start
-            </button>
-            <button type="button" class="btn ghost" onClick={enterSandbox}>
-              sandbox
             </button>
           </div>
         </section>
@@ -136,29 +126,16 @@ export default function App() {
       <Show when={canvasesLive()}>
         <section class="hud">
           <div class="prompt">
-            {phase() === "sandbox" ? (
-              <>sandbox — test similarity metrics</>
-            ) : (
-              <>
-                draw: <span>{prompt()}</span>
-              </>
-            )}
+            draw: <span>{prompt()}</span>
           </div>
-          <Show when={phase() !== "sandbox"}>
-            <div
-              class="timer"
-              classList={{ urgent: phase() === "drawing" && secondsLeft() <= 10 }}
-            >
-              {phase() === "drawing"
-                ? `0:${String(secondsLeft()).padStart(2, "0")}`
-                : "done"}
-            </div>
-          </Show>
-          <Show when={phase() === "sandbox"}>
-            <button type="button" class="btn ghost" onClick={() => setPhase("ready")}>
-              exit
-            </button>
-          </Show>
+          <div
+            class="timer"
+            classList={{ urgent: phase() === "drawing" && secondsLeft() <= 10 }}
+          >
+            {phase() === "drawing"
+              ? `0:${String(secondsLeft()).padStart(2, "0")}`
+              : "done"}
+          </div>
         </section>
 
         <section class="canvases">
@@ -178,25 +155,17 @@ export default function App() {
           />
         </section>
 
+        <Show when={canDraw()}>
+          <StampTray
+            disabled={!canDraw()}
+            targets={() => [leftApi, rightApi]}
+          />
+        </Show>
+
         <Show when={phase() === "drawing"}>
           <div class="actions">
             <button type="button" class="btn ghost" onClick={finish}>
               finish early
-            </button>
-          </div>
-        </Show>
-
-        <Show when={phase() === "sandbox"}>
-          <div class="actions">
-            <button
-              type="button"
-              class="btn ghost"
-              onClick={() => {
-                leftApi?.clear();
-                rightApi?.clear();
-              }}
-            >
-              clear both
             </button>
           </div>
         </Show>
@@ -208,8 +177,10 @@ export default function App() {
             <h2>score: {r().score}</h2>
             <ul class="breakdown">
               <li>voids: {r().voids}</li>
-              <li>intersections: {r().intersections}</li>
-              <li>complexity: {r().complexity}</li>
+              <li>junctions: {r().junctions}</li>
+              <li>thinness: {r().thinness.toFixed(2)}</li>
+              <li>skel: {r().skeletonLengthNorm.toFixed(2)}</li>
+              <li>complexity: {r().complexity.toFixed(1)}</li>
               <li>similarity: {(r().similarity * 100).toFixed(1)}%</li>
               <li>method: chamfer + blur</li>
               <li>early: ×{r().earlyMultiplier.toFixed(2)}</li>
